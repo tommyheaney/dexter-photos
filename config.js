@@ -19,11 +19,16 @@ window.SITE_CONFIG = {
 
   heroSlides: 5,
 
-  // Photo on each Portfolio tile on the home page (leave out to pick automatically).
+  // Photo on each Portfolio tile on the home page: post code + photo number
+  // (e.g. "DbBM0BDCIpm-1" = 1st photo of instagram.com/p/DbBM0BDCIpm/). Upright photos suit the tiles.
   tiles: {
-    landscapes: "photos/archive/DfHwdvZgKk4-3.jpg",
-    places: "photos/archive/DLxsRnFsw-7-1.jpg"
+    cars: "DbBM0BDCIpm-1",
+    landscapes: "DKuikw-ocDa-7",
+    places: "DLxsRnFsw-7-2"
   },
+
+  // Photos never used for the home slideshow, tiles or banner (still shown in their shoot).
+  noFeature: ["Dgk38roANYc-2"],
 
   // Photo used in the About section. Swap for a picture of Dexter if he wants.
   aboutImage: "photos/ig-1-2.jpg",

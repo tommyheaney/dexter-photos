@@ -56,6 +56,17 @@
   const CAR_WORD = /\b(cars?|porsches?|ford|escort|cobra|bmw|audi|mercedes|ferrari|lamborghini|mclaren|jaguar|mustang|supercars?|motors?)\b/i;
   const isCar = (caption, tags) => (tags || []).some(t => CAR_TAG.test(t)) || CAR_WORD.test(caption);
 
+  // Car makes for the Cars filter, read from the post title (or caption if the title has none).
+  const MAKES = [
+    [/\bporsche\b|\b911\b/i, 'Porsche'], [/\bbmw\b/i, 'BMW'], [/\bford\b|\bescort\b|\bmustang\b|\bfiesta\b|\bfocus rs\b/i, 'Ford'],
+    [/\bcobra\b/i, 'AC'], [/\blotus\b/i, 'Lotus'], [/\bjensen\b/i, 'Jensen'], [/\bhonda\b/i, 'Honda'],
+    [/\bvw\b|volkswagen|\bbeetle\b|\bgolf\b/i, 'Volkswagen'], [/land ?rover|range ?rover|\bdefender\b/i, 'Land Rover'],
+    [/mercedes|\bamg\b/i, 'Mercedes'], [/\baudi\b/i, 'Audi'], [/ferrari/i, 'Ferrari'], [/lamborghini|\blambo\b/i, 'Lamborghini'],
+    [/mclaren/i, 'McLaren'], [/aston ?martin/i, 'Aston Martin'], [/jaguar/i, 'Jaguar'], [/nissan/i, 'Nissan'], [/toyota/i, 'Toyota'],
+    [/subaru/i, 'Subaru'], [/mazda/i, 'Mazda'], [/tesla/i, 'Tesla'], [/vauxhall/i, 'Vauxhall'], [/\bmini\b/i, 'Mini'], [/bentley/i, 'Bentley'], [/rolls/i, 'Rolls-Royce']
+  ];
+  const makesIn = t => MAKES.filter(([re]) => re.test(t)).map(m => m[1]);
+
   function descLines(t) {
     return String(t || '').split('\n')
       .filter(l => !/(?:📸|📷|📱|🎥|\bcamera\b)[ \t]*[:\-–]/iu.test(l))
@@ -111,7 +122,13 @@
       s.title = o.title || autoTitle(lines[0]) || 'Shoot ' + pad(s.n);
       const items = p.mediaType === 'CAROUSEL_ALBUM' ? (p.children || []) : [p];
       const ed = o.edits || {};
-      s.frames = isVideo ? [] : items.filter(c => c.mediaType !== 'VIDEO').map((c, i) => ed[i + 1] ? editedFrame(ed[i + 1], s) : frameOf(c, s)).filter(Boolean);
+      if (s.category === 'cars') { s.makes = makesIn(s.title); if (!s.makes.length) s.makes = makesIn(cap); }
+      // key = CODE-N (Nth photo of the post), used to pick photos in config.js
+      s.frames = isVideo ? [] : items.filter(c => c.mediaType !== 'VIDEO').map((c, i) => {
+        const f = ed[i + 1] ? editedFrame(ed[i + 1], s) : frameOf(c, s);
+        if (f) f.key = c.id && code && String(c.id).startsWith(code + '-') ? String(c.id) : (code || p.id) + '-' + (i + 1);
+        return f;
+      }).filter(Boolean);
       s.cover = isVideo ? frameOf(p, s) : (s.frames[(o.cover || 1) - 1] || s.frames[0]);
       return s;
     }).filter(s => s.cover).sort((a, b) => b.date - a.date);
@@ -166,12 +183,20 @@
   const reg = (key, list) => { LB[key] = list; return key; };
 
   // size = how wide the photo shows on screen, so the browser fetches a right-sized file
-  const SIZES = { hero: '100vw', card: '(max-width:560px) 100vw, (max-width:900px) 50vw, 33vw', half: '(max-width:760px) 100vw, 50vw', grid: '(max-width:900px) 50vw, 33vw', thumb: '160px', frame: '(max-width:860px) 100vw, 70vw' };
-  const FALLBACK = { hero: 'f', card: 'm', half: 'l', grid: 'l', thumb: 's', frame: 'f' };
+  const SIZES = { hero: '100vw', card: '(max-width:560px) 100vw, (max-width:900px) 50vw, 33vw', half: '(max-width:760px) 100vw, 50vw', tile: '(max-width:760px) 100vw, 33vw', grid: '(max-width:560px) 50vw, (max-width:900px) 33vw, 25vw', thumb: '160px', frame: '(max-width:860px) 100vw, 70vw' };
+  const FALLBACK = { hero: 'f', card: 'm', half: 'l', tile: 'l', grid: 'l', thumb: 's', frame: 'f' };
   const img = (f, use, eager, alt) =>
     `<img src="${esc(f[FALLBACK[use]] || f.l || f.m)}"${f.set ? ` srcset="${esc(f.set)}" sizes="${SIZES[use]}"` : ''} width="${f.w}" height="${f.h}" alt="${esc(alt == null ? f.shoot.title : alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
+  // Photo for a fixed-shape box. If filling the box would crop it hard, fitPhotos()
+  // shows the whole photo over a soft blurred copy of itself instead.
+  const photo = (f, use, eager, alt) =>
+    `<img class="amb" src="${esc(f.s || f.m)}" alt="" aria-hidden="true" loading="lazy" decoding="async">${img(f, use, eager, alt)}`;
 
   const landscape = f => f.w >= f.h * 1.15;
+  const portrait = f => f.h >= f.w * 1.15;
+  // Photos never picked automatically for the hero, tiles or banner (still shown in their shoot).
+  const NOFEATURE = new Set(C.noFeature || []);
+  const featurable = f => !NOFEATURE.has(f.key);
 
   function pick(list, used, test) {
     const f = list.find(x => !used.has(x) && (!test || test(x))) || list.find(x => !used.has(x)) || list[0];
@@ -188,7 +213,7 @@
   function card(s) {
     const badge = s.isVideo ? '<span class="badge play">▶ Film</span>' : (s.frames.length > 1 ? `<span class="badge r">${s.frames.length} frames</span>` : '');
     return `<a class="card rv" href="#/shoot/${s.id}">
-      <div class="ph g">${img(s.cover, 'card')}${badge}</div>
+      <div class="ph g" data-fit>${photo(s.cover, 'card')}${badge}</div>
       <div class="meta"><span>${s.isVideo ? 'Film' : catName(s.category)}</span><span>${fmt(s.date)}</span></div>
       <h3>${esc(s.title)}</h3>${chips(s)}</a>`;
   }
@@ -228,11 +253,11 @@
 
   function band(used) {
     // always a car photo here; reuse one if every car shot is already on the page
-    const carsWide = D.frames.filter(x => x.shoot.category === 'cars' && landscape(x));
-    const cars = D.frames.filter(x => x.shoot.category === 'cars');
+    const cars = D.frames.filter(x => x.shoot.category === 'cars' && featurable(x));
+    const carsWide = cars.filter(landscape);
     const f = carsWide.find(x => !used.has(x)) || carsWide[carsWide.length - 1] || cars[0] || D.frames[0];
     return `<section class="band">
-      ${f ? `<div class="g">${img(f, 'hero', false, '')}</div>` : ''}<div class="scrim"></div>
+      ${f ? `<div class="g" data-fit>${photo(f, 'hero', false, '')}</div>` : ''}<div class="scrim"></div>
       <div class="band-in on-photo rv"><span class="eyebrow">Book a shoot</span>
         <h2>Want your car<br>photographed?</h2>
         <p>Show car, weekend toy or daily driver: send me a message on Instagram and let's sort a shoot.</p>
@@ -250,7 +275,9 @@
   function viewHome() {
     const used = new Set();
     const slides = [];
-    for (const s of D.shoots) { const f = s.frames.find(landscape); if (f) slides.push(f); }
+    // Upright photos on upright screens, wide photos on wide screens: far less cropping.
+    const shape = window.innerHeight > window.innerWidth ? portrait : landscape;
+    for (const s of D.shoots) { const f = s.frames.find(x => shape(x) && featurable(x)); if (f) slides.push(f); }
     const firstCar = slides.findIndex(f => f.shoot.category === 'cars');
     if (firstCar > 0) slides.unshift(slides.splice(firstCar, 1)[0]);
     if (!slides.length) D.shoots.forEach(s => slides.push(s.cover));
@@ -262,10 +289,10 @@
       const list = D.frames.filter(f => f.shoot.category === cat);
       if (!list.length) return '';
       const want = (C.tiles || {})[cat];
-      const f = (want && list.find(x => x.f === want || x.l === want)) || pick(list, used, landscape);
+      const f = (want && list.find(x => x.key === want || x.f === want || x.l === want)) || pick(list, used, x => portrait(x) && featurable(x));
       used.add(f);
       const sh = new Set(list.map(x => x.shoot)).size;
-      return `<a class="tile rv" href="#/${cat}"><div class="g">${img(f, 'half', false, '')}</div><div class="scrim"></div>
+      return `<a class="tile rv" href="#/${cat}"><div class="g" data-fit>${photo(f, 'tile', false, '')}</div><div class="scrim"></div>
         <div class="tile-in on-photo"><span class="eyebrow">Gallery</span><h3>${catName(cat)}</h3>
         <p>${plural(list.length, 'frame')} from ${plural(sh, 'shoot')}</p><span class="go">View gallery →</span></div></a>`;
     };
@@ -273,7 +300,7 @@
 
     return `
     <section class="hero" id="hero">
-      ${hs.map((f, i) => `<div class="slide g${i === 0 ? ' on' : ''}">${img(f, 'hero', i === 0, '')}</div>`).join('')}
+      ${hs.map((f, i) => `<div class="slide g${i === 0 ? ' on' : ''}" data-fit>${photo(f, 'hero', i === 0, '')}</div>`).join('')}
       <div class="scrim"></div>
       <div class="hero-in wrap on-photo">
         <div>
@@ -317,15 +344,112 @@
       ${band(new Set())}`;
   }
 
-  function viewGallery(cat) {
-    const list = D.frames.filter(f => f.shoot.category === cat);
-    const k = reg(cat, list);
-    const sh = new Set(list.map(f => f.shoot)).size;
-    return `${pageHead('Gallery', catName(cat), `${plural(list.length, 'frame')} from ${plural(sh, 'shoot')}. Tap any photo to view it full size.`)}
-      <div class="wrap pagebody"><div class="ggrid">${list.map((f, i) =>
-        `<button class="gitem g rv" data-lb="${k}" data-i="${i}" aria-label="Open ${esc(f.shoot.title)}">${img(f, 'grid')}<span class="lab">${esc(f.shoot.title)}${f.shoot.camera ? ' · ' + esc(f.shoot.camera) : ''}</span></button>`).join('') || '<p style="color:var(--mute)">No photos here yet.</p>'}
-      </div></div>${band(new Set(list.slice(0, 1)))}`;
+  /* ---------------- gallery + filters ---------------- */
+  // Filters come from what each post already says, so new posts filter themselves.
+  const LOC = ['location', 'Location', f => f.shoot.location ? [f.shoot.location] : []];
+  const YEAR = ['year', 'Year', f => [String(f.shoot.date.getFullYear())]];
+  const CAM = ['camera', 'Camera', f => f.shoot.camera ? [f.shoot.camera] : []];
+  const SHOOT = ['shoot', 'Shoot', f => [f.shoot.title]];
+  const FACETS = { cars: [['make', 'Make', f => f.shoot.makes || []], LOC, SHOOT, YEAR, CAM], landscapes: [LOC, SHOOT, YEAR, CAM], places: [LOC, SHOOT, YEAR, CAM] };
+  const SHOW = 6;
+  let G = null;
+
+  function viewGallery(cat, qs) {
+    const all = D.frames.filter(f => f.shoot.category === cat);
+    const facets = (FACETS[cat] || []).filter(fc => new Set([].concat(...all.map(fc[2]))).size > 1);
+    const q = new URLSearchParams(qs || '');
+    const sel = {}; facets.forEach(fc => { sel[fc[0]] = new Set(q.getAll(fc[0])); });
+    G = { cat, all, facets, sel, sort: q.get('sort') === 'old' ? 'old' : 'new', open: new Set() };
+    const sh = new Set(all.map(f => f.shoot)).size;
+    return `${pageHead('Gallery', catName(cat), `${plural(all.length, 'photo')} from ${plural(sh, 'shoot')}. Tap any photo to view it full size.`)}
+      <div class="wrap pagebody gal${facets.length ? '' : ' nof'}" id="gal">
+        ${facets.length ? '<aside class="facets" id="facets" aria-label="Filter photos"></aside><div class="fshade" data-fclose></div>' : ''}
+        <div class="gmain">
+          <div class="gbar">${facets.length ? '<button class="fbtn" data-fopen>Filter<span id="fbadge"></span></button>' : ''}
+            <p class="gcount" id="gcount"></p>
+            <label class="gsort">Sort <select id="gsort"><option value="new">Newest first</option><option value="old"${G.sort === 'old' ? ' selected' : ''}>Oldest first</option></select></label></div>
+          <div class="fchips" id="fchips"></div>
+          <div class="jg" id="jg"></div>
+        </div>
+      </div>${band(new Set(all.slice(0, 1)))}`;
   }
+
+  const inSel = (f, skip) => G.facets.every(fc => fc[0] === skip || !G.sel[fc[0]].size || fc[2](f).some(v => G.sel[fc[0]].has(v)));
+
+  function renderGallery(sync) {
+    const gal = document.getElementById('gal'); if (!gal || !G) return;
+    const list = G.all.filter(f => inSel(f));
+    if (G.sort === 'old') list.sort((a, b) => a.shoot.date - b.shoot.date);
+    const k = reg(G.cat, list);
+    document.getElementById('jg').innerHTML = list.map((f, i) => {
+      const r = f.w / f.h;
+      return `<button class="ji g" style="--r:${r.toFixed(4)};flex-grow:${Math.round(r * 100)}" data-lb="${k}" data-i="${i}" aria-label="Open ${esc(f.shoot.title)}">${img(f, 'grid')}<span class="lab">${esc(f.shoot.title)}${f.shoot.location ? ' · ' + esc(f.shoot.location) : ''}</span></button>`;
+    }).join('') || '<p class="none">No photos match those filters. <button data-fclear>Clear filters</button></p>';
+    document.getElementById('gcount').innerHTML = list.length === G.all.length ? `All <b>${list.length}</b> photos` : `<b>${list.length}</b> of ${G.all.length} photos`;
+
+    const chosen = [];
+    G.facets.forEach(fc => G.sel[fc[0]].forEach(v => chosen.push([fc[0], v])));
+    document.getElementById('fchips').innerHTML = chosen.length
+      ? chosen.map(([key, v]) => `<button class="fchip" data-k="${esc(key)}" data-v="${esc(v)}" aria-label="Remove ${esc(v)}">${esc(v)}<i>×</i></button>`).join('') + '<button class="fclear" data-fclear>Clear all</button>' : '';
+    const badge = document.getElementById('fbadge'); if (badge) badge.textContent = chosen.length ? ' (' + chosen.length + ')' : '';
+
+    const aside = document.getElementById('facets');
+    if (aside) {
+      const focus = document.activeElement && document.activeElement.matches('.facets input') ? [document.activeElement.dataset.k, document.activeElement.value] : null;
+      aside.innerHTML = `<div class="fhead"><h3>Filter</h3>${chosen.length ? '<button class="fclear" data-fclear>Clear all</button>' : ''}<button class="fx" data-fclose aria-label="Close filters">×</button></div>` +
+        G.facets.map(([key, label, get]) => {
+          const n = new Map();
+          G.all.filter(f => inSel(f, key)).forEach(f => get(f).forEach(v => n.set(v, (n.get(v) || 0) + 1)));
+          G.sel[key].forEach(v => { if (!n.has(v)) n.set(v, 0); });
+          const opts = [...n].sort((a, b) => key === 'year' ? b[0].localeCompare(a[0]) : (b[1] - a[1] || a[0].localeCompare(b[0])));
+          if (!opts.length) return '';
+          const open = G.open.has(key);
+          return `<div class="fg"><h4>${label}</h4><ul>${opts.slice(0, open ? 999 : SHOW).map(([v, c]) =>
+            `<li><label class="fo"><input type="checkbox" data-k="${esc(key)}" value="${esc(v)}"${G.sel[key].has(v) ? ' checked' : ''}><span>${esc(v)}</span><small>${c}</small></label></li>`).join('')}</ul>${opts.length > SHOW ? `<button class="fmore" data-more="${esc(key)}">${open ? 'Show less' : 'See all ' + opts.length}</button>` : ''}</div>`;
+        }).join('') + `<div class="ffoot"><button class="btn" data-fclose>Show ${plural(list.length, 'photo')}</button></div>`;
+      if (focus) { const el = [...aside.querySelectorAll('input')].find(x => x.dataset.k === focus[0] && x.value === focus[1]); if (el) el.focus(); }
+    }
+    if (sync) {
+      const p = new URLSearchParams();
+      chosen.forEach(([key, v]) => p.append(key, v));
+      if (G.sort === 'old') p.set('sort', 'old');
+      const s = p.toString();
+      history.replaceState(null, '', '#/' + G.cat + (s ? '?' + s : ''));
+    }
+  }
+
+  function bindGallery() {
+    const gal = document.getElementById('gal'); if (!gal) return;
+    renderGallery(false);
+    const setOpen = o => document.body.classList.toggle('f-open', o);
+    gal.addEventListener('change', e => {
+      const t = e.target;
+      if (t.id === 'gsort') { G.sort = t.value; renderGallery(true); return; }
+      if (t.matches('.facets input')) { const s = G.sel[t.dataset.k]; t.checked ? s.add(t.value) : s.delete(t.value); renderGallery(true); }
+    });
+    gal.addEventListener('click', e => {
+      const t = e.target.closest('button,[data-fclose]'); if (!t) return;
+      if (t.matches('[data-fopen]')) setOpen(true);
+      else if (t.matches('[data-fclose]')) setOpen(false);
+      else if (t.matches('[data-fclear]')) { Object.values(G.sel).forEach(s => s.clear()); renderGallery(true); }
+      else if (t.matches('.fchip')) { G.sel[t.dataset.k].delete(t.dataset.v); renderGallery(true); }
+      else if (t.matches('[data-more]')) { const m = t.dataset.more; G.open.has(m) ? G.open.delete(m) : G.open.add(m); renderGallery(false); }
+    });
+  }
+
+  /* ---------------- photo fit: never crop hard ---------------- */
+  const FIT_MAX = 1.2; // allow up to ~17% cropped off one side, otherwise show it whole
+  function fitPhotos() {
+    app.querySelectorAll('[data-fit]').forEach(el => {
+      const im = el.querySelector('img:not(.amb)'); if (!im) return;
+      const iw = +im.getAttribute('width'), ih = +im.getAttribute('height'), cw = el.clientWidth, ch = el.clientHeight;
+      if (!iw || !ih || !cw || !ch) return;
+      const r = (cw / ch) / (iw / ih);
+      el.classList.toggle('whole', Math.max(r, 1 / r) > FIT_MAX);
+    });
+  }
+  let fitT = null;
+  window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitPhotos, 150); });
 
   function viewShoot(id) {
     const i = D.shoots.findIndex(s => s.id === id || s.mid === id);
@@ -346,7 +470,7 @@
       : `<div class="frames">${s.frames.map((f, j) =>
           `<button class="frame g rv${landscape(f) ? ' wide' : ''}" style="aspect-ratio:${f.w}/${f.h}" data-lb="${k}" data-i="${j}" aria-label="Open frame ${j + 1}">${img(f, 'frame', j === 0)}</button>`).join('')}</div>`;
     return `
-      <section class="shero"><div class="g${landscape(heroF) ? '' : ' tall'}">${img(heroF, 'hero', true, '')}</div><div class="scrim"></div>
+      <section class="shero"><div class="g${landscape(heroF) ? '' : ' tall'}" data-fit>${photo(heroF, 'hero', true, '')}</div><div class="scrim"></div>
         <div class="shero-in wrap on-photo">
           <a class="back" href="#/shoots">← All shoots</a><br>
           <span class="eyebrow">Shoot ${pad(s.n)} · ${s.isVideo ? 'Film' : catName(s.category)}</span>
@@ -409,10 +533,13 @@
     if (!D) return;
     clearInterval(heroTimer);
     closeMenu();
-    const [a = '', b] = location.hash.replace(/^#\/?/, '').split('/');
+    document.body.classList.remove('f-open');
+    G = null;
+    const [path, qs = ''] = location.hash.replace(/^#\/?/, '').split('?');
+    const [a = '', b] = path.split('/');
     let html = null, title = '';
     if (a === 'shoots') html = viewShoots();
-    else if (a === 'cars' || a === 'landscapes' || a === 'places') html = viewGallery(a);
+    else if (a === 'cars' || a === 'landscapes' || a === 'places') html = viewGallery(a, qs);
     else if (a === 'gear') html = viewGear();
     else if (a === 'about') html = viewAbout();
     else if (a === 'shoot') { html = viewShoot(b); const s = D.shoots.find(x => x.id === b || x.mid === b); title = s ? s.title : ''; }
@@ -427,6 +554,8 @@
     onScroll();
     startHero();
     bindFilters();
+    bindGallery();
+    fitPhotos();
     reveal();
   }
 
@@ -441,6 +570,7 @@
       const g = document.getElementById('shootgrid');
       g.innerHTML = list.map(card).join('') || '<p style="color:var(--mute)">Nothing here yet.</p>';
       g.querySelectorAll('.rv').forEach(el => el.classList.add('in'));
+      fitPhotos();
     });
   }
 
@@ -508,7 +638,7 @@
   lb.querySelector('.lb-link').addEventListener('click', closeLB);
   lb.querySelector('.lb-stage').addEventListener('click', e => { if (e.target === e.currentTarget) closeLB(); });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { closeLB(); closeMenu(); }
+    if (e.key === 'Escape') { closeLB(); closeMenu(); document.body.classList.remove('f-open'); }
     if (!lb.classList.contains('open')) return;
     if (e.key === 'ArrowLeft') step(-1);
     if (e.key === 'ArrowRight') step(1);
