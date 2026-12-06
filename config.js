@@ -3,6 +3,6 @@
 // Leave it empty and the Instagram section is hidden.
 window.SITE_CONFIG = {
   instagramHandle: "dexheaney",
-  instagramFeedUrl: "",
+  instagramFeedUrl: "https://feeds.behold.so/3G2MxTsWddLp13oxfC7g",
   instagramPostsToShow: 12
 };
