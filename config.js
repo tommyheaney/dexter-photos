@@ -1,8 +1,45 @@
-// ===== Dexter Photos settings =====
-// Instagram auto-feed: paste the Behold.so "JSON feed URL" between the quotes.
-// Leave it empty and the Instagram section is hidden.
+// ===================== Dexter Photos: site settings =====================
+// Everything on the site is built automatically from Dexter's Instagram posts.
+// This file only holds a few optional touches.
+
 window.SITE_CONFIG = {
   instagramHandle: "dexheaney",
+
+  // Behold.so feed: this is what keeps the site in sync with Instagram.
   instagramFeedUrl: "https://feeds.behold.so/3G2MxTsWddLp13oxfC7g",
-  instagramPostsToShow: 12
+
+  region: "North East England",
+
+  // Same subtle colour grade on every photo (display only, originals untouched).
+  grade: true,
+
+  heroSlides: 5,
+
+  // Photo used in the About section. Swap for a picture of Dexter if he wants.
+  aboutImage: "photos/ig-1-2.jpg",
+
+  // About text. {gear} is filled in with the cameras he tags on Instagram.
+  about: [
+    "I'm Dexter, a car and nature photographer from the North East of England.",
+    "Cars are my passion. I shoot classics and performance cars at shows, meets and dealerships, and when I'm not chasing cars I'm out capturing the rivers, bridges and waterfalls near home. {gear}",
+    "Want your car photographed? Send me a message on Instagram."
+  ],
+
+  // Extra detail for cameras in the Gear section (anything not listed still shows).
+  cameraInfo: {
+    "Canon PowerShot A80": { type: "Compact digital", year: 2003 },
+    "iPhone 11": { type: "Smartphone", year: 2019 }
+  },
+
+  // Optional tidy titles for individual posts (by Instagram post id).
+  // New posts don't need an entry: titles, camera, date and category are read
+  // from the caption and hashtags automatically.
+  shoots: {
+    "18148680442517057": { title: "Around Yarm", location: "Yarm", category: "landscapes" },
+    "17889411960626142": { title: "AC Cobra", category: "cars" },
+    "18130382515897266": { title: "Porsche Centre Teesside", location: "Teesside", category: "cars" },
+    "17972942097190273": { title: "Mk2 Ford Escort", category: "cars" },
+    "18115118030613465": { title: "High Force", location: "Teesdale", category: "landscapes" },
+    "18504788377101919": { title: "Darlington Walks", location: "Darlington", category: "landscapes" }
+  }
 };

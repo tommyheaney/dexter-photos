@@ -2,78 +2,75 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dexter Photos | Car &amp; Landscape Photography</title>
-<meta name="description" content="Dexter Photos: automotive and landscape photography.">
+<meta name="description" content="Dexter Photos: car and landscape photography from the North East of England.">
+<meta name="theme-color" content="#09090a">
+<meta property="og:title" content="Dexter Photos">
+<meta property="og:description" content="Car and landscape photography from the North East of England.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://tommyheaney.github.io/dexter-photos/photos/ig-2-1.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2309090a'/%3E%3Ctext x='32' y='46' font-family='Arial Black,Arial' font-weight='900' font-size='40' text-anchor='middle' fill='%23f2b33d'%3ED%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-<header class="nav">
-  <a href="#top" class="logo">DEXTER<span>PHOTOS</span></a>
-  <nav>
-    <a href="#work">Work</a>
-    <a href="#instagram" id="nav-ig" hidden>Latest</a>
-    <a href="#about">About</a>
-    <a href="#contact">Contact</a>
+
+<header class="nav" id="nav">
+  <a href="#/" class="logo" aria-label="Dexter Photos home">DEXTER<span>PHOTOS</span></a>
+  <nav class="links" aria-label="Main">
+    <a href="#/shoots" data-r="shoots">Shoots</a>
+    <a href="#/cars" data-r="cars">Cars</a>
+    <a href="#/landscapes" data-r="landscapes">Landscapes</a>
+    <a href="#/gear" data-r="gear">Gear</a>
+    <a href="#/about" data-r="about">About</a>
   </nav>
+  <a class="btn btn-sm cta js-dm" target="_blank" rel="noopener">Book a shoot</a>
+  <button class="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mmenu"><i></i><i></i><i></i></button>
 </header>
 
-<section class="hero" id="top">
-  <div class="hero-img" id="hero-img"></div>
-  <div class="hero-text">
-    <p class="kicker">Automotive · Landscape</p>
-    <h1>DEXTER PHOTOS</h1>
-    <a href="#work" class="btn">View the work</a>
+<div class="mmenu" id="mmenu" aria-hidden="true">
+  <a class="big" href="#/" data-r="">Home</a>
+  <a class="big" href="#/shoots" data-r="shoots">Shoots <small class="js-count"></small></a>
+  <a class="big" href="#/cars" data-r="cars">Cars</a>
+  <a class="big" href="#/landscapes" data-r="landscapes">Landscapes</a>
+  <a class="big" href="#/gear" data-r="gear">Gear</a>
+  <a class="big" href="#/about" data-r="about">About</a>
+  <div class="mfoot">
+    <a class="btn js-dm" target="_blank" rel="noopener">Book a shoot</a>
+    <a class="iglink js-ig" target="_blank" rel="noopener">Instagram · @dexheaney</a>
   </div>
-</section>
+</div>
 
-<section id="work" class="section">
-  <div class="section-head">
-    <h2>Portfolio</h2>
-    <div class="filters">
-      <button class="active" data-filter="all">All</button>
-      <button data-filter="cars">Cars</button>
-      <button data-filter="nature">Nature</button>
-    </div>
+<main id="app"><div class="loading"><span>Loading</span></div></main>
+
+<footer class="foot">
+  <div class="fin">
+    <a href="#/" class="logo">DEXTER<span>PHOTOS</span></a>
+    <nav class="flinks" aria-label="Footer">
+      <a href="#/shoots">Shoots</a><a href="#/cars">Cars</a><a href="#/landscapes">Landscapes</a><a href="#/gear">Gear</a><a href="#/about">About</a><a class="js-ig" target="_blank" rel="noopener">Instagram</a>
+    </nav>
   </div>
-  <div class="gallery" id="gallery"></div>
-</section>
-
-<section id="instagram" class="section" hidden>
-  <div class="section-head">
-    <h2>Latest from Instagram</h2>
-    <a class="ig-link" id="ig-follow" target="_blank" rel="noopener">Follow @dexheaney →</a>
+  <div class="fin fine">
+    <small>© <span id="yr"></span> Dexter Photos. All photographs are the photographer's own and may not be used without permission.</small>
   </div>
-  <div class="ig-grid" id="ig-grid"></div>
-</section>
+</footer>
 
-<section id="about" class="section about">
-  <div class="about-photo"><span>Photo of Dexter</span></div>
-  <div class="about-text">
-    <h2>About</h2>
-    <p>I'm Dexter, a young photographer from the UK. Cars are my passion, and I spend as much time as I can at meets, shows and on the roadside chasing the perfect shot. When I'm not shooting cars, I'm out capturing the landscapes around me.</p>
-    <p>Every photo here is my own work. Follow along on Instagram to see what I'm shooting next.</p>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="lb-stage"><img alt=""></div>
+  <div class="lb-bar">
+    <div class="lb-info"><b class="lb-title"></b><span class="lb-meta"></span></div>
+    <div class="lb-right"><span class="lb-count"></span><a class="lb-link" href="#/">View shoot →</a></div>
   </div>
-</section>
-
-<section id="contact" class="section contact">
-  <h2>Get in touch</h2>
-  <p>Want a shoot of your car, or to use one of my photos? Send me a message on Instagram.</p>
-  <a class="btn" id="contact-ig" target="_blank" rel="noopener">Message @dexheaney</a>
-</section>
-
-<footer>© <span id="year"></span> Dexter Photos. All photos are the photographer's own and may not be used without permission.</footer>
-
-<div class="lightbox" id="lightbox" hidden>
-  <button class="lb-close" aria-label="Close">×</button>
-  <button class="lb-prev" aria-label="Previous">‹</button>
-  <img id="lb-img" alt="">
-  <button class="lb-next" aria-label="Next">›</button>
+  <button class="lb-btn lb-close" aria-label="Close">×</button>
+  <button class="lb-btn lb-prev" aria-label="Previous photo">‹</button>
+  <button class="lb-btn lb-next" aria-label="Next photo">›</button>
 </div>
 
 <script src="config.js"></script>
-<script src="script.js"></script>
+<script src="assets/site.js"></script>
 </body>
 </html>
