@@ -1,0 +1,11 @@
+[
+  {"src": "https://picsum.photos/seed/dx1/1600/1067", "category": "cars",   "title": "Sample photo", "sample": true},
+  {"src": "https://picsum.photos/seed/dx2/1200/1600", "category": "nature", "title": "Sample photo", "sample": true},
+  {"src": "https://picsum.photos/seed/dx3/1600/1000", "category": "cars",   "title": "Sample photo", "sample": true},
+  {"src": "https://picsum.photos/seed/dx4/1600/1067", "category": "nature", "title": "Sample photo", "sample": true},
+  {"src": "https://picsum.photos/seed/dx5/1200/1500", "category": "cars",   "title": "Sample photo", "sample": true},
+  {"src": "https://picsum.photos/seed/dx6/1600/1067", "category": "nature", "title": "Sample photo", "sample": true},
+  {"src": "https://picsum.photos/seed/dx7/1600/1100", "category": "cars",   "title": "Sample photo", "sample": true},
+  {"src": "https://picsum.photos/seed/dx8/1200/1600", "category": "nature", "title": "Sample photo", "sample": true},
+  {"src": "https://picsum.photos/seed/dx9/1600/1067", "category": "cars",   "title": "Sample photo", "sample": true}
+]

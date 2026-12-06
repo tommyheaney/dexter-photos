@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dexter Photos | Car &amp; Landscape Photography</title>
+<meta name="description" content="Dexter Photos: automotive and landscape photography.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="nav">
+  <a href="#top" class="logo">DEXTER<span>PHOTOS</span></a>
+  <nav>
+    <a href="#work">Work</a>
+    <a href="#instagram" id="nav-ig" hidden>Latest</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<section class="hero" id="top">
+  <div class="hero-img" id="hero-img"></div>
+  <div class="hero-text">
+    <p class="kicker">Automotive · Landscape</p>
+    <h1>DEXTER PHOTOS</h1>
+    <a href="#work" class="btn">View the work</a>
+  </div>
+</section>
+
+<section id="work" class="section">
+  <div class="section-head">
+    <h2>Portfolio</h2>
+    <div class="filters">
+      <button class="active" data-filter="all">All</button>
+      <button data-filter="cars">Cars</button>
+      <button data-filter="nature">Nature</button>
+    </div>
+  </div>
+  <div class="gallery" id="gallery"></div>
+</section>
+
+<section id="instagram" class="section" hidden>
+  <div class="section-head">
+    <h2>Latest from Instagram</h2>
+    <a class="ig-link" id="ig-follow" target="_blank" rel="noopener">Follow @dexheaney →</a>
+  </div>
+  <div class="ig-grid" id="ig-grid"></div>
+</section>
+
+<section id="about" class="section about">
+  <div class="about-photo"><span>Photo of Dexter</span></div>
+  <div class="about-text">
+    <h2>About</h2>
+    <p>I'm Dexter, a young photographer from the UK. Cars are my passion, and I spend as much time as I can at meets, shows and on the roadside chasing the perfect shot. When I'm not shooting cars, I'm out capturing the landscapes around me.</p>
+    <p>Every photo here is my own work. Follow along on Instagram to see what I'm shooting next.</p>
+  </div>
+</section>
+
+<section id="contact" class="section contact">
+  <h2>Get in touch</h2>
+  <p>Want a shoot of your car, or to use one of my photos? Send me a message on Instagram.</p>
+  <a class="btn" id="contact-ig" target="_blank" rel="noopener">Message @dexheaney</a>
+</section>
+
+<footer>© <span id="year"></span> Dexter Photos. All photos are the photographer's own and may not be used without permission.</footer>
+
+<div class="lightbox" id="lightbox" hidden>
+  <button class="lb-close" aria-label="Close">×</button>
+  <button class="lb-prev" aria-label="Previous">‹</button>
+  <img id="lb-img" alt="">
+  <button class="lb-next" aria-label="Next">›</button>
+</div>
+
+<script src="config.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
