@@ -36,7 +36,9 @@ window.SITE_CONFIG = {
   // from the caption and hashtags automatically.
   shoots: {
     "18148680442517057": { title: "Around Yarm", location: "Yarm", category: "landscapes" },
-    "17889411960626142": { title: "AC Cobra", category: "cars" },
+    "17889411960626142": { title: "AC Cobra", category: "cars",
+      // Photo 2 (the badge close-up) swapped for the retouched version.
+      edits: { 2: { src: "photos/edited/ac-cobra-badge.jpg", w: 2962, h: 2370, small: "photos/edited/ac-cobra-badge-1200.jpg", smallW: 1200 } } },
     "18130382515897266": { title: "Porsche Centre Teesside", location: "Teesside", category: "cars" },
     "17972942097190273": { title: "Mk2 Ford Escort", category: "cars" },
     "18115118030613465": { title: "High Force", location: "Teesdale", category: "landscapes" },

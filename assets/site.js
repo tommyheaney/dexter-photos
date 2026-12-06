@@ -81,6 +81,12 @@
     return { s: u('small'), m: u('medium'), l: u('large'), f: u('full'), w: big.width || 4, h: big.height || 3, set: unique ? srcset.join(', ') : '', shoot };
   }
 
+  // A retouched version of one photo, set in config.js (shoots[id].edits).
+  function editedFrame(e, shoot) {
+    const sm = e.small || e.src;
+    return { s: sm, m: sm, l: e.src, f: e.src, w: e.w, h: e.h, set: e.small ? `${e.small} ${e.smallW}w, ${e.src} ${e.w}w` : '', shoot };
+  }
+
   function build(json) {
     const posts = (Array.isArray(json) ? json : (json.posts || [])).filter(p => p && p.id);
     const O = C.shoots || {};
@@ -99,7 +105,8 @@
       s.desc = o.description ? [o.description] : lines;
       s.title = o.title || autoTitle(lines[0]) || 'Shoot ' + pad(s.n);
       const items = p.mediaType === 'CAROUSEL_ALBUM' ? (p.children || []) : [p];
-      s.frames = isVideo ? [] : items.filter(c => c.mediaType !== 'VIDEO').map(c => frameOf(c, s)).filter(Boolean);
+      const ed = o.edits || {};
+      s.frames = isVideo ? [] : items.filter(c => c.mediaType !== 'VIDEO').map((c, i) => ed[i + 1] ? editedFrame(ed[i + 1], s) : frameOf(c, s)).filter(Boolean);
       s.cover = isVideo ? frameOf(p, s) : s.frames[0];
       return s;
     }).filter(s => s.cover).sort((a, b) => b.date - a.date);
