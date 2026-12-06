@@ -14,12 +14,15 @@
   const EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]/gu;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = n => String(n).padStart(2, '0');
+  // Instagram post code from its link, e.g. DgOIPTjkaPM. Used as the shoot's id.
+  const codeOf = p => ((p && p.permalink || '').match(/\/(?:p|reels?|tv)\/([^/?#]+)/) || [])[1] || '';
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const fmt = d => d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear();
   const fmtLong = d => d.getDate() + ' ' + MONTH[d.getMonth()] + ' ' + d.getFullYear();
   const clean = s => String(s || '').replace(EMOJI, '').replace(/\s+/g, ' ').trim();
-  const catName = c => (c === 'cars' ? 'Cars' : 'Landscapes');
+  const CATS = { cars: 'Cars', landscapes: 'Landscapes', places: 'Places' };
+  const catName = c => CATS[c] || 'Landscapes';
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const article = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
 
@@ -94,10 +97,12 @@
     const num = {}; chrono.forEach((p, i) => { num[p.id] = i + 1; });
 
     const shoots = posts.map(p => {
-      const o = O[p.id] || {};
+      const code = codeOf(p);
+      // Per-post details: archive.json's meta first, config.js overrides on top.
+      const o = Object.assign({}, p.meta || {}, O[code] || O[p.id] || {});
       const cap = p.caption || '';
       const isVideo = p.mediaType === 'VIDEO';
-      const s = { id: p.id, n: num[p.id], permalink: p.permalink || IG, date: new Date(p.timestamp), isVideo };
+      const s = { id: code || p.id, mid: p.id, n: num[p.id], permalink: p.permalink || IG, date: new Date(p.timestamp), isVideo };
       s.camera = o.camera || camera(cap, (p.hashtags || []).join(' '));
       s.category = o.category || (isCar(cap, p.hashtags) ? 'cars' : 'landscapes');
       s.location = o.location || '';
@@ -107,7 +112,7 @@
       const items = p.mediaType === 'CAROUSEL_ALBUM' ? (p.children || []) : [p];
       const ed = o.edits || {};
       s.frames = isVideo ? [] : items.filter(c => c.mediaType !== 'VIDEO').map((c, i) => ed[i + 1] ? editedFrame(ed[i + 1], s) : frameOf(c, s)).filter(Boolean);
-      s.cover = isVideo ? frameOf(p, s) : s.frames[0];
+      s.cover = isVideo ? frameOf(p, s) : (s.frames[(o.cover || 1) - 1] || s.frames[0]);
       return s;
     }).filter(s => s.cover).sort((a, b) => b.date - a.date);
 
@@ -131,14 +136,28 @@
       return await r.json();
     } finally { clearTimeout(t); }
   }
+  // Live feed (newest posts, kept in sync by Behold) + saved archive of every
+  // older post. A post in both counts once and the live copy wins.
+  function merge(live, arch) {
+    const out = (live || []).slice();
+    (arch || []).forEach(a => {
+      const c = codeOf(a), t = +new Date(a.timestamp);
+      const dup = out.some(p => {
+        const pc = codeOf(p);
+        return c && pc ? pc === c : Math.abs(+new Date(p.timestamp) - t) < 120000;
+      });
+      if (!dup) out.push(a);
+    });
+    return out;
+  }
+  const postsOf = j => (j ? (Array.isArray(j) ? j : j.posts || []) : []);
   async function load() {
-    if (C.instagramFeedUrl) {
-      try {
-        const live = await getJSON(C.instagramFeedUrl, 8000);
-        const d = build(live);
-        if (d.shoots.length) return d;
-      } catch (e) { console.warn('Live Instagram feed unavailable, using saved copy.', e); }
-    }
+    const [live, arch] = await Promise.all([
+      C.instagramFeedUrl ? getJSON(C.instagramFeedUrl, 8000).catch(e => { console.warn('Live Instagram feed unavailable.', e); return null; }) : null,
+      C.archive ? getJSON(C.archive, 8000).catch(() => null) : null
+    ]);
+    const d = build(merge(postsOf(live), postsOf(arch)));
+    if (d.shoots.length) return d;
     return build(await getJSON('data/snapshot.json', 8000));
   }
 
@@ -242,7 +261,9 @@
     const tile = cat => {
       const list = D.frames.filter(f => f.shoot.category === cat);
       if (!list.length) return '';
-      const f = pick(list, used, landscape);
+      const want = (C.tiles || {})[cat];
+      const f = (want && list.find(x => x.f === want || x.l === want)) || pick(list, used, landscape);
+      used.add(f);
       const sh = new Set(list.map(x => x.shoot)).size;
       return `<a class="tile rv" href="#/${cat}"><div class="g">${img(f, 'half', false, '')}</div><div class="scrim"></div>
         <div class="tile-in on-photo"><span class="eyebrow">Gallery</span><h3>${catName(cat)}</h3>
@@ -277,7 +298,7 @@
       <div class="cards">${D.shoots.slice(0, 3).map(card).join('')}</div></section>
 
     <section class="sec wrap">${head('02', 'Portfolio')}
-      <div class="tiles">${tile('cars')}${tile('landscapes')}</div></section>
+      <div class="tiles">${tile('cars')}${tile('landscapes')}${tile('places')}</div></section>
 
     <section class="sec wrap">${head('03', 'Gear', '#/gear', 'Gear')}${gearHTML()}</section>
 
@@ -290,7 +311,7 @@
     const hasFilm = D.shoots.some(s => s.isVideo);
     return `${pageHead('Archive', 'Shoots', `Every shoot, straight from Instagram: ${plural(D.shoots.length, 'shoot')} and counting.`)}
       <div class="wrap"><div class="filters rv" id="filters">
-        <button class="on" data-f="all">All</button><button data-f="cars">Cars</button><button data-f="landscapes">Landscapes</button>${hasFilm ? '<button data-f="film">Films</button>' : ''}
+        <button class="on" data-f="all">All</button><button data-f="cars">Cars</button><button data-f="landscapes">Landscapes</button>${D.shoots.some(s => s.category === 'places') ? '<button data-f="places">Places</button>' : ''}${hasFilm ? '<button data-f="film">Films</button>' : ''}
       </div>
       <div class="cards pagebody" id="shootgrid">${D.shoots.map(card).join('')}</div></div>
       ${band(new Set())}`;
@@ -307,7 +328,7 @@
   }
 
   function viewShoot(id) {
-    const i = D.shoots.findIndex(s => s.id === id);
+    const i = D.shoots.findIndex(s => s.id === id || s.mid === id);
     if (i < 0) return null;
     const s = D.shoots[i];
     const newer = D.shoots[i - 1], older = D.shoots[i + 1];
@@ -382,7 +403,7 @@
 
   /* ---------------- router ---------------- */
   let transparentTop = true;
-  const TITLES = { shoots: 'Shoots', cars: 'Cars', landscapes: 'Landscapes', gear: 'Gear', about: 'About' };
+  const TITLES = { shoots: 'Shoots', cars: 'Cars', landscapes: 'Landscapes', places: 'Places', gear: 'Gear', about: 'About' };
 
   function route() {
     if (!D) return;
@@ -391,10 +412,10 @@
     const [a = '', b] = location.hash.replace(/^#\/?/, '').split('/');
     let html = null, title = '';
     if (a === 'shoots') html = viewShoots();
-    else if (a === 'cars' || a === 'landscapes') html = viewGallery(a);
+    else if (a === 'cars' || a === 'landscapes' || a === 'places') html = viewGallery(a);
     else if (a === 'gear') html = viewGear();
     else if (a === 'about') html = viewAbout();
-    else if (a === 'shoot') { html = viewShoot(b); const s = D.shoots.find(x => x.id === b); title = s ? s.title : ''; }
+    else if (a === 'shoot') { html = viewShoot(b); const s = D.shoots.find(x => x.id === b || x.mid === b); title = s ? s.title : ''; }
     if (!html) { html = viewHome(); }
     title = title || TITLES[a] || '';
     const isPhotoTop = !TITLES[a] || a === 'shoot';

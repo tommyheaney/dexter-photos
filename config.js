@@ -8,12 +8,22 @@ window.SITE_CONFIG = {
   // Behold.so feed: this is what keeps the site in sync with Instagram.
   instagramFeedUrl: "https://feeds.behold.so/3G2MxTsWddLp13oxfC7g",
 
+  // Every older post, saved from Dexter's Instagram download (tools/ rebuilds it).
+  // Merged with the live feed above, so new posts still appear on their own.
+  archive: "data/archive.json?v=1",
+
   region: "North East England",
 
   // Same subtle colour grade on every photo (display only, originals untouched).
   grade: true,
 
   heroSlides: 5,
+
+  // Photo on each Portfolio tile on the home page (leave out to pick automatically).
+  tiles: {
+    landscapes: "photos/archive/DfHwdvZgKk4-3.jpg",
+    places: "photos/archive/DLxsRnFsw-7-1.jpg"
+  },
 
   // Photo used in the About section. Swap for a picture of Dexter if he wants.
   aboutImage: "photos/ig-1-2.jpg",
@@ -31,17 +41,18 @@ window.SITE_CONFIG = {
     "iPhone 11": { type: "Smartphone", year: 2019 }
   },
 
-  // Optional tidy titles for individual posts (by Instagram post id).
+  // Optional tidy titles for individual posts, keyed by the post code in its
+  // Instagram link (instagram.com/p/CODE/).
   // New posts don't need an entry: titles, camera, date and category are read
   // from the caption and hashtags automatically.
   shoots: {
-    "18148680442517057": { title: "Around Yarm", location: "Yarm", category: "landscapes" },
-    "17889411960626142": { title: "AC Cobra", category: "cars",
+    "DglMglfgEt_": { title: "Around Yarm", location: "Yarm", category: "landscapes" },
+    "Dgk38roANYc": { title: "AC Cobra", category: "cars",
       // Photo 2 (the badge close-up) swapped for the retouched version.
       edits: { 2: { src: "photos/edited/ac-cobra-badge.jpg", w: 2962, h: 2370, small: "photos/edited/ac-cobra-badge-1200.jpg", smallW: 1200 } } },
-    "18130382515897266": { title: "Porsche Centre Teesside", location: "Teesside", category: "cars" },
-    "17972942097190273": { title: "Mk2 Ford Escort", category: "cars" },
-    "18115118030613465": { title: "High Force", location: "Teesdale", category: "landscapes" },
-    "18504788377101919": { title: "Darlington Walks", location: "Darlington", category: "landscapes" }
+    "DgOIPTjkaPM": { title: "Porsche Centre Teesside", location: "Teesside", category: "cars" },
+    "Df71wwTxgHM": { title: "Mk2 Ford Escort", category: "cars" },
+    "DfsV73dkUEt": { title: "High Force", location: "Teesdale", category: "landscapes" },
+    "DfaIfgBob0e": { title: "Darlington Walks", location: "Darlington", category: "landscapes" }
   }
 };
